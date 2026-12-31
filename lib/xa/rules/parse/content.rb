@@ -358,6 +358,17 @@ module XA
           }
         end
 
+        def parse_tree(klass, content)
+          # Keep line breaks so Parslet can report the original location.
+          source = content.gsub(/#[^\r\n]*/, '')
+          return [] if source.strip.empty?
+
+          reporter = Parslet::ErrorReporter::Deepest.new
+          klass.new.parse(source, reporter: reporter)
+        rescue Parslet::ParseFailed => error
+          puts (reporter.deepest_cause || error.parse_failure_cause).ascii_tree
+        end
+
         def parse(klass, content)
           @step_fns ||= {
             assemble: method(:build_assemble),
@@ -372,9 +383,7 @@ module XA
             generate: method(:build_generate),
           }
 
-          content = content.split(/\n/).map { |ln| ln.gsub(/\#.*/, '') }.join('')
-
-          tree = content.empty? ? [] : klass.new.parse_with_debug(content)
+          tree = parse_tree(klass, content)
           tree = [tree] if tree.class == Hash
 
           (tree || []).inject({}) do |o, stms|
