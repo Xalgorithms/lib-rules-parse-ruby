@@ -29,6 +29,23 @@ describe XA::Rules::Parse do
   include XA::Rules::Parse::Content
   include Radish::Expects
 
+  it "reports the original line and column of a malformed rule" do
+    input = "# header\nWHEN item:x == 1; # valid\n\nWHEN item: y == 2;\n"
+    expect { parse_rule(input) }.to output(/\A[^\n]+line 4 char 11\b/).to_stdout
+  end
+
+  it "reports the original line and column with Windows line endings" do
+    input = "# header\r\n\r\n  WHEN item: y == 2;\r\n"
+    expect { parse_rule(input) }.to output(/\A[^\n]+line 3 char 13\b/).to_stdout
+  end
+
+  it "preserves valid input and ignores comment-only lines" do
+    expect(parse_rule("# comment\n\n")).to eq({})
+    expect(parse_table("# header\nDATA foo.json 1234; # tail\n")).to eq(
+      parse_table("DATA foo.json 1234;")
+    )
+  end
+
   {
     rule: [
       'assemble',
